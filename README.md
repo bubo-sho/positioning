@@ -1,1 +1,1 @@
-# positioning
+FirebaseのConfig値をfirebase-config.jsへ貼り付けてGitHub Pagesへ公開してください。

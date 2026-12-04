@@ -1,0 +1,1 @@
+export const firebaseConfig={apiKey:'PASTE_YOUR_FIREBASE_VALUES_HERE'};
