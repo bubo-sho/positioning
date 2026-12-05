@@ -1,1 +1,90 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>生徒用</title></head><body><h2 id="q">発問</h2><input id="p" type="range" min="0" max="100" value="50" style="width:90%"><span id="v">50</span><br><button id="before">授業前送信</button><button id="after">授業後送信</button><script type="module">import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";import { getDatabase,ref,set,onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";import { firebaseConfig } from './firebase-config.js';const app=initializeApp(firebaseConfig);const db=getDatabase(app);const sid=localStorage.sid||crypto.randomUUID();localStorage.sid=sid;p.oninput=()=>v.textContent=p.value;onValue(ref(db,'question'),s=>q.textContent=s.val()||'発問');before.onclick=()=>set(ref(db,'responses/'+sid+'/before'),{position:+p.value,time:Date.now()});after.onclick=()=>set(ref(db,'responses/'+sid+'/after'),{position:+p.value,time:Date.now()});</script></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生徒用</title>
+</head>
+<body>
+
+<h2 id="questionText">読み込み中...</h2>
+
+<input type="range" id="slider" min="0" max="100" value="50" style="width:80%;">
+<p id="value">50</p>
+
+<button id="sendBefore">授業前送信</button>
+<button id="sendAfter">授業後送信</button>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getDatabase,
+  ref,
+  set,
+  get
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const studentId =
+  localStorage.getItem("studentId") ||
+  crypto.randomUUID();
+
+localStorage.setItem("studentId", studentId);
+
+const slider = document.getElementById("slider");
+const value = document.getElementById("value");
+
+slider.addEventListener("input", () => {
+  value.textContent = slider.value;
+});
+
+async function loadQuestion() {
+  const snapshot = await get(ref(db, "question"));
+
+  if (snapshot.exists()) {
+    document.getElementById("questionText").textContent =
+      snapshot.val();
+  }
+}
+
+document
+  .getElementById("sendBefore")
+  .addEventListener("click", async () => {
+
+    await set(
+      ref(db, "responses/" + studentId + "/before"),
+      {
+        position: Number(slider.value),
+        timestamp: Date.now()
+      }
+    );
+
+    alert("授業前を送信しました");
+});
+
+document
+  .getElementById("sendAfter")
+  .addEventListener("click", async () => {
+
+    await set(
+      ref(db, "responses/" + studentId + "/after"),
+      {
+        position: Number(slider.value),
+        timestamp: Date.now()
+      }
+    );
+
+    alert("授業後を送信しました");
+});
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
