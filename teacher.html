@@ -1,2 +1,187 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>教師用</title><style>#board{position:relative;height:280px;border:1px solid #333}.dot{position:absolute;width:12px;height:12px;border-radius:50%}.b{background:blue}.a{background:red}</style></head><body><h1>道徳ポジショニング</h1><input id="question" value="友達の秘密は守るべきだ"><button id="saveQ">発問反映</button><button id="csv">CSV出力</button><div id="count"></div><div id="board"></div><script type="module">import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";import { getDatabase,ref,set,onValue,get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";import { firebaseConfig } from './firebase-config.js';const app=initializeApp(firebaseConfig);const db=getDatabase(app);saveQ.onclick=()=>set(ref(db,'question'),question.value);onValue(ref(db,'responses'),s=>{board.innerHTML='';const d=s.val()||{};count.textContent='回答数:'+Object.keys(d).length;Object.entries(d).forEach(([id,r],i)=>{if(r.before){let b=document.createElement('div');b.className='dot b';b.style.left='calc('+r.before.position+'% - 6px)';b.style.top=(20+i*6)+'px';board.appendChild(b);}if(r.after){let a=document.createElement('div');a.className='dot a';a.style.left='calc('+r.after.position+'% - 6px)';a.style.top=(20+i*6)+'px';board.appendChild(a);}});});csv.onclick=async()=>{const s=await get(ref(db,'responses'));const d=s.val()||{};let rows=['id,before,after,diff'];for(const [id,r] of Object.entries(d)){const b=r.before?.position??'';const a=r.after?.position??'';const diff=(a!==''&&b!=='')?a-b:'';rows.push(`${id},${b},${a},${diff}`);}const blob=new Blob([rows.join('
-')],{type:'text/csv'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='positioning.csv';link.click();};</script></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教師用</title>
+
+<style>
+body{
+  font-family:sans-serif;
+  margin:20px;
+}
+
+#board{
+  position:relative;
+  height:250px;
+  border:1px solid #333;
+  margin-top:20px;
+}
+
+.dot-before{
+  position:absolute;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:blue;
+}
+
+.dot-after{
+  position:absolute;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:red;
+}
+</style>
+</head>
+<body>
+
+<h1>道徳ポジショニング</h1>
+
+<input id="question" value="友達の秘密は守るべきだ">
+<button id="saveQuestion">発問反映</button>
+
+<button id="downloadCsv">CSV出力</button>
+
+<p id="count">回答数:0</p>
+
+<div id="board"></div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getDatabase,
+  ref,
+  set,
+  onValue,
+  get
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+document
+.getElementById("saveQuestion")
+.addEventListener("click", async () => {
+
+  await set(
+    ref(db,"question"),
+    document.getElementById("question").value
+  );
+
+  alert("発問を保存しました");
+});
+
+onValue(
+  ref(db,"responses"),
+  snapshot => {
+
+    const data = snapshot.val() || {};
+
+    const board =
+      document.getElementById("board");
+
+    board.innerHTML = "";
+
+    document.getElementById("count")
+      .textContent =
+      "回答数：" + Object.keys(data).length;
+
+    let row = 0;
+
+    Object.values(data).forEach(r=>{
+
+      if(r.before){
+
+        const d =
+          document.createElement("div");
+
+        d.className="dot-before";
+
+        d.style.left =
+          `calc(${r.before.position}% - 6px)`;
+
+        d.style.top =
+          `${20 + row*8}px`;
+
+        board.appendChild(d);
+      }
+
+      if(r.after){
+
+        const d =
+          document.createElement("div");
+
+        d.className="dot-after";
+
+        d.style.left =
+          `calc(${r.after.position}% - 6px)`;
+
+        d.style.top =
+          `${20 + row*8}px`;
+
+        board.appendChild(d);
+      }
+
+      row++;
+    });
+});
+
+document
+.getElementById("downloadCsv")
+.addEventListener("click", async ()=>{
+
+  const snapshot =
+    await get(ref(db,"responses"));
+
+  const data =
+    snapshot.val() || {};
+
+  const rows =
+    ["id,before,after,diff"];
+
+  for(const [id,r] of Object.entries(data)){
+
+    const before =
+      r.before?.position ?? "";
+
+    const after =
+      r.after?.position ?? "";
+
+    const diff =
+      (before !== "" && after !== "")
+      ? after - before
+      : "";
+
+    rows.push(
+      `${id},${before},${after},${diff}`
+    );
+  }
+
+  const blob =
+    new Blob(
+      [rows.join("\\n")],
+      {type:"text/csv"}
+    );
+
+  const a =
+    document.createElement("a");
+
+  a.href =
+    URL.createObjectURL(blob);
+
+  a.download =
+    "positioning.csv";
+
+  a.click();
+});
+</script>
+
+</body>
+</html>
